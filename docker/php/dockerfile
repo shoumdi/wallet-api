@@ -1,0 +1,28 @@
+FROM php:8.2-fpm
+
+ARG UID=1000
+ARG GID=1000
+
+RUN pecl install redis && \
+    docker-php-ext-enable redis
+
+RUN apt-get update && apt-get install -y \ 
+    curl \
+    unzip \
+    libonig-dev \
+    libzip-dev \
+    git
+
+RUN docker-php-ext-install mbstring zip pdo_mysql
+
+
+RUN groupadd -g $GID src || true \
+    && useradd -u $UID -g src -m src || true
+
+USER src
+
+COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
+
+WORKDIR /var/www/html
+
+CMD ["php-fpm"]
